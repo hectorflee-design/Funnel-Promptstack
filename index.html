@@ -1,0 +1,2236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PromptStack — Free AI Qualification</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+/* ======================================
+   RESET & BASE
+   ====================================== */
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+:root {
+  --bg: #f8f9fc;
+  --bg-card: #ffffff;
+  --bg-elevated: #f0f2f7;
+  --border: #e2e5ee;
+  --text: #1e2233;
+  --text-secondary: #636d83;
+  --accent: #4f6ef7;
+  --accent-light: #7b93fa;
+  --accent-soft: #eef1fe;
+  --accent-glow: rgba(79, 110, 247, 0.15);
+  --success: #22b07d;
+  --success-soft: #e8f8f2;
+  --success-glow: rgba(34, 176, 125, 0.12);
+  --gold: #e8a917;
+  --gold-soft: #fdf4dd;
+  --radius: 14px;
+  --radius-sm: 10px;
+  --transition: 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+  --font: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --shadow-sm: 0 1px 3px rgba(30,34,51,0.06);
+  --shadow-md: 0 4px 16px rgba(30,34,51,0.08);
+  --shadow-lg: 0 12px 40px rgba(30,34,51,0.10);
+}
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap');
+
+html { font-size: 16px; scroll-behavior: smooth; }
+
+body {
+  font-family: var(--font);
+  background: linear-gradient(rgba(255,255,255,0.72), rgba(255,255,255,0.72)), url('bg.png') center/cover no-repeat fixed;
+  color: var(--text);
+  overflow: hidden;
+  height: 100vh;
+  width: 100vw;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* ======================================
+   PROGRESS BAR
+   ====================================== */
+.progress-bar-container {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: var(--bg-elevated);
+  z-index: 1000;
+  opacity: 0;
+  transition: opacity var(--transition);
+}
+.progress-bar-container.visible { opacity: 1; }
+
+.progress-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent), var(--accent-light));
+  border-radius: 0 2px 2px 0;
+  transition: width 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+  width: 0%;
+  box-shadow: 0 0 8px var(--accent-glow);
+}
+
+/* ======================================
+   LEVEL BADGE
+   ====================================== */
+.level-badge {
+  position: fixed;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 40px;
+  padding: 6px 20px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent);
+  z-index: 999;
+  opacity: 0;
+  transition: opacity var(--transition), transform var(--transition);
+  transform: translateX(-50%) translateY(-10px);
+  box-shadow: var(--shadow-sm);
+}
+.level-badge.visible {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+.level-badge .xp {
+  color: var(--gold);
+  margin-left: 10px;
+  font-weight: 700;
+}
+
+/* ======================================
+   SCREEN CONTAINER
+   ====================================== */
+.screen-container {
+  width: 100vw;
+  height: 100vh;
+  position: relative;
+  overflow: hidden;
+}
+
+.screen {
+  position: absolute;
+  top: 0; left: 0;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 24px;
+  opacity: 0;
+  transform: translateX(60px);
+  transition: opacity 0.5s ease, transform 0.5s ease;
+  pointer-events: none;
+  overflow-y: auto;
+}
+.screen.active {
+  opacity: 1;
+  transform: translateX(0);
+  pointer-events: auto;
+}
+
+/* ======================================
+   SCREEN INNER
+   ====================================== */
+.screen-inner {
+  max-width: 620px;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+/* ======================================
+   TYPOGRAPHY
+   ====================================== */
+.headline {
+  font-size: clamp(1.8rem, 5vw, 2.8rem);
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  margin-bottom: 16px;
+  color: var(--text);
+}
+
+.subtext {
+  font-size: clamp(1rem, 2.5vw, 1.15rem);
+  color: var(--text-secondary);
+  line-height: 1.65;
+  max-width: 500px;
+  margin-bottom: 32px;
+  font-weight: 400;
+}
+
+.label {
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--accent);
+  margin-bottom: 12px;
+}
+
+.step-question {
+  font-size: clamp(1.3rem, 3.5vw, 1.8rem);
+  font-weight: 700;
+  line-height: 1.3;
+  margin-bottom: 28px;
+  color: var(--text);
+}
+
+.micro-copy {
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+  margin-top: 8px;
+  line-height: 1.5;
+}
+
+/* ======================================
+   BUTTONS
+   ====================================== */
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 15px 36px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 1.02rem;
+  font-weight: 600;
+  border: none;
+  border-radius: 60px;
+  cursor: pointer;
+  transition: all var(--transition);
+  box-shadow: 0 4px 16px var(--accent-glow);
+  font-family: var(--font);
+  letter-spacing: 0.01em;
+}
+.btn-primary:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 28px var(--accent-glow);
+  background: var(--accent-light);
+}
+.btn-primary:active { transform: translateY(0); }
+.btn-primary:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 12px 24px;
+  background: var(--bg-card);
+  color: var(--text-secondary);
+  font-size: 0.95rem;
+  font-weight: 500;
+  border: 1px solid var(--border);
+  border-radius: 60px;
+  cursor: pointer;
+  transition: all var(--transition);
+  font-family: var(--font);
+}
+.btn-secondary:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.btn-success {
+  background: var(--success);
+  box-shadow: 0 4px 16px var(--success-glow);
+}
+.btn-success:hover {
+  box-shadow: 0 8px 28px var(--success-glow);
+  background: #28c78d;
+}
+
+/* ======================================
+   NAV BUTTONS
+   ====================================== */
+.nav-buttons {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  padding: 20px 32px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  z-index: 900;
+  background: linear-gradient(to top, var(--bg) 60%, transparent);
+  opacity: 0;
+  transition: opacity var(--transition);
+  pointer-events: none;
+}
+.nav-buttons.visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* ======================================
+   OPTIONS
+   ====================================== */
+.options-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  max-width: 460px;
+}
+
+.option-card {
+  padding: 16px 22px;
+  background: var(--bg-card);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius);
+  cursor: pointer;
+  transition: all var(--transition);
+  text-align: left;
+  font-size: 1.02rem;
+  font-weight: 500;
+  color: var(--text);
+  font-family: var(--font);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  box-shadow: var(--shadow-sm);
+}
+.option-card:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  box-shadow: var(--shadow-md);
+}
+.option-card.selected {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  box-shadow: 0 0 0 2px var(--accent), var(--shadow-md);
+}
+
+.option-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: var(--bg-elevated);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.2rem;
+  flex-shrink: 0;
+}
+
+/* ======================================
+   FORM FIELDS
+   ====================================== */
+.form-group {
+  width: 100%;
+  max-width: 460px;
+  margin-bottom: 16px;
+  text-align: left;
+  position: relative;
+}
+
+.form-label {
+  display: block;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  margin-bottom: 6px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.form-input, .form-select {
+  width: 100%;
+  padding: 14px 18px;
+  background: var(--bg-card);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  font-size: 1rem;
+  font-family: var(--font);
+  transition: all var(--transition);
+  outline: none;
+  appearance: none;
+  box-shadow: var(--shadow-sm);
+}
+.form-input:focus, .form-select:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-glow), var(--shadow-sm);
+}
+.form-input::placeholder {
+  color: #a0a8bc;
+}
+
+.form-select {
+  cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%23636d83'%3E%3Cpath d='M6 8.5L1 3.5h10z'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 16px center;
+  padding-right: 40px;
+}
+.form-select option {
+  background: var(--bg-card);
+  color: var(--text);
+}
+
+/* ======================================
+   AUTOCOMPLETE DROPDOWN
+   ====================================== */
+.autocomplete-dropdown {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  background: var(--bg-card);
+  border: 1.5px solid var(--border);
+  border-top: none;
+  border-radius: 0 0 var(--radius-sm) var(--radius-sm);
+  max-height: 220px;
+  overflow-y: auto;
+  z-index: 100;
+  box-shadow: var(--shadow-lg);
+  display: none;
+}
+.autocomplete-dropdown.open { display: block; }
+.autocomplete-dropdown .ac-item {
+  padding: 11px 18px;
+  font-size: 0.95rem;
+  color: var(--text);
+  cursor: pointer;
+  transition: background 0.15s;
+  font-family: var(--font);
+  border: none;
+  background: none;
+  width: 100%;
+  text-align: left;
+  display: block;
+}
+.autocomplete-dropdown .ac-item:hover,
+.autocomplete-dropdown .ac-item.ac-active {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.autocomplete-dropdown .ac-item + .ac-item {
+  border-top: 1px solid var(--bg-elevated);
+}
+.autocomplete-dropdown::-webkit-scrollbar { width: 4px; }
+.autocomplete-dropdown::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+/* ======================================
+   COURSE STEP STYLES
+   ====================================== */
+.course-step-content {
+  width: 100%;
+  max-width: 600px;
+  text-align: left;
+}
+
+.step-number {
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--accent);
+  margin-bottom: 10px;
+}
+
+.step-title {
+  font-size: clamp(1.3rem, 3vw, 1.7rem);
+  font-weight: 700;
+  margin-bottom: 14px;
+  color: var(--text);
+}
+
+.step-description {
+  font-size: 1.02rem;
+  color: var(--text-secondary);
+  line-height: 1.7;
+  margin-bottom: 24px;
+}
+
+.prompt-block {
+  background: #1e2233;
+  border: 1px solid #2e3348;
+  border-radius: var(--radius);
+  padding: 20px;
+  margin-bottom: 20px;
+  position: relative;
+  font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace;
+  font-size: 0.88rem;
+  line-height: 1.6;
+  color: #c9d1d9;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.copy-btn {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  background: #2a2f42;
+  border: 1px solid #3a4058;
+  border-radius: 6px;
+  padding: 6px 14px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #8a92a6;
+  cursor: pointer;
+  transition: all var(--transition);
+  font-family: var(--font);
+}
+.copy-btn:hover {
+  border-color: var(--accent-light);
+  color: var(--accent-light);
+}
+.copy-btn.copied {
+  background: var(--success);
+  color: #fff;
+  border-color: var(--success);
+}
+
+.expected-output {
+  background: var(--success-soft);
+  border: 1px solid #c5eadb;
+  border-radius: var(--radius-sm);
+  padding: 16px 20px;
+  margin-top: 12px;
+}
+
+.expected-output-label {
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--success);
+  margin-bottom: 8px;
+}
+
+.expected-output-text {
+  font-size: 0.92rem;
+  color: #3a6b56;
+  line-height: 1.6;
+}
+
+/* ======================================
+   LEVEL START SCREEN
+   ====================================== */
+.level-start-card {
+  background: var(--bg-card);
+  border: 1.5px solid var(--border);
+  border-radius: 20px;
+  padding: 40px 36px 36px;
+  width: 100%;
+  max-width: 420px;
+  margin-bottom: 28px;
+  box-shadow: var(--shadow-lg);
+  text-align: center;
+}
+.level-start-card .ls-level {
+  display: inline-block;
+  padding: 4px 14px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-radius: 20px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  margin-bottom: 18px;
+}
+.level-start-card .ls-title {
+  font-size: 1.5rem;
+  font-weight: 800;
+  color: var(--text);
+  margin-bottom: 20px;
+  line-height: 1.3;
+}
+.level-start-meta {
+  display: flex;
+  justify-content: center;
+  gap: 28px;
+  margin-bottom: 20px;
+}
+.level-start-meta .ls-meta-item {
+  text-align: center;
+}
+.level-start-meta .ls-meta-label {
+  font-size: 0.68rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-secondary);
+  margin-bottom: 4px;
+}
+.level-start-meta .ls-meta-value {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--text);
+}
+.star-rating {
+  font-size: 1.1rem;
+  letter-spacing: 2px;
+  color: var(--gold);
+}
+.star-rating .empty { color: var(--border); }
+
+/* ======================================
+   COMPLETION SCREEN
+   ====================================== */
+.completion-badge {
+  width: 110px;
+  height: 110px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 2.8rem;
+  margin-bottom: 24px;
+  position: relative;
+  animation: badgePop 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.completion-badge.level1 {
+  background: var(--accent-soft);
+  border: 2px solid var(--accent);
+  box-shadow: 0 8px 32px var(--accent-glow);
+}
+
+.completion-badge.level2 {
+  background: var(--gold-soft);
+  border: 2px solid var(--gold);
+  box-shadow: 0 8px 32px rgba(232,169,23,0.15);
+}
+
+@keyframes badgePop {
+  0% { transform: scale(0); opacity: 0; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+.completion-title {
+  font-size: clamp(1.5rem, 4vw, 2.2rem);
+  font-weight: 800;
+  margin-bottom: 12px;
+  color: var(--text);
+}
+
+.completion-subtitle {
+  font-size: 1.05rem;
+  color: var(--text-secondary);
+  margin-bottom: 32px;
+  line-height: 1.6;
+  max-width: 420px;
+}
+
+.qualification-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 22px 30px;
+  margin-bottom: 28px;
+  width: 100%;
+  max-width: 420px;
+  box-shadow: var(--shadow-sm);
+}
+.qualification-card .qual-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--success);
+  margin-bottom: 4px;
+}
+.qualification-card .qual-title {
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: var(--text);
+}
+
+/* ======================================
+   CERTIFICATE PREVIEW
+   ====================================== */
+.cert-preview {
+  background: #fff;
+  color: #1a1a2e;
+  border-radius: var(--radius);
+  padding: 40px;
+  width: 100%;
+  max-width: 500px;
+  margin-bottom: 28px;
+  text-align: center;
+  box-shadow: var(--shadow-lg);
+  border: 1px solid var(--border);
+}
+.cert-preview .cert-logo {
+  font-size: 0.85rem;
+  font-weight: 800;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 20px;
+}
+.cert-preview .cert-title {
+  font-size: 1.3rem;
+  font-weight: 700;
+  color: #1a1a2e;
+  margin-bottom: 6px;
+}
+.cert-preview .cert-name {
+  font-size: 1.6rem;
+  font-weight: 800;
+  color: var(--accent);
+  margin-bottom: 16px;
+}
+.cert-preview .cert-details {
+  font-size: 0.82rem;
+  color: #666;
+  line-height: 1.8;
+}
+.cert-preview .cert-id {
+  font-size: 0.7rem;
+  color: #999;
+  margin-top: 16px;
+  font-family: monospace;
+}
+
+/* ======================================
+   ACTION BUTTONS ROW
+   ====================================== */
+.action-row {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin-top: 8px;
+}
+
+.btn-linkedin {
+  background: #0a66c2;
+  box-shadow: 0 4px 16px rgba(10, 102, 194, 0.2);
+}
+.btn-linkedin:hover {
+  box-shadow: 0 8px 24px rgba(10, 102, 194, 0.3);
+  background: #0b74de;
+}
+
+/* ======================================
+   CONFETTI CANVAS
+   ====================================== */
+#confetti-canvas {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 9999;
+}
+
+/* ======================================
+   TOAST
+   ====================================== */
+.toast {
+  position: fixed;
+  bottom: 80px;
+  left: 50%;
+  transform: translateX(-50%) translateY(20px);
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 60px;
+  padding: 10px 24px;
+  font-size: 0.88rem;
+  font-weight: 500;
+  color: var(--success);
+  opacity: 0;
+  transition: all 0.4s ease;
+  z-index: 1001;
+  pointer-events: none;
+  white-space: nowrap;
+  box-shadow: var(--shadow-md);
+}
+.toast.visible {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+/* ======================================
+   PROMPTSTACK LOGO
+   ====================================== */
+.ps-logo {
+  font-size: 0.82rem;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 32px;
+}
+
+/* ======================================
+   FEATURE LIST
+   ====================================== */
+.feature-list {
+  list-style: none;
+  text-align: left;
+  max-width: 400px;
+  width: 100%;
+  margin-bottom: 28px;
+}
+.feature-list li {
+  padding: 10px 0;
+  font-size: 0.98rem;
+  color: var(--text-secondary);
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  line-height: 1.5;
+}
+.feature-list li .check {
+  color: var(--success);
+  font-size: 1.1rem;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+/* ======================================
+   HANDOFF FEATURES
+   ====================================== */
+.handoff-features {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  width: 100%;
+  max-width: 480px;
+  margin-bottom: 32px;
+}
+.handoff-feature {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 18px;
+  text-align: left;
+  box-shadow: var(--shadow-sm);
+}
+.handoff-feature .hf-icon {
+  font-size: 1.3rem;
+  margin-bottom: 8px;
+}
+.handoff-feature .hf-text {
+  font-size: 0.88rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+  line-height: 1.4;
+}
+
+/* ======================================
+   PERSONALIZATION FORM
+   ====================================== */
+.color-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 6px;
+}
+.color-chip {
+  width: 34px; height: 34px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.color-chip:hover { transform: scale(1.15); }
+.color-chip.selected { border-color: var(--text); box-shadow: 0 0 0 2px var(--bg-card), 0 0 0 4px var(--text); }
+
+.feel-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 6px;
+}
+.feel-chip {
+  padding: 8px 18px;
+  border-radius: 40px;
+  border: 1.5px solid var(--border);
+  background: var(--bg-card);
+  font-size: 0.88rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: all 0.2s;
+  font-family: var(--font);
+}
+.feel-chip:hover { border-color: var(--accent); color: var(--accent); }
+.feel-chip.selected { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+
+/* ======================================
+   GENERATING SPINNER
+   ====================================== */
+.generating-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+.spinner {
+  width: 40px; height: 40px;
+  border: 3px solid var(--bg-elevated);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ======================================
+   SPEED BADGE (landing)
+   ====================================== */
+.speed-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 20px;
+  background: var(--accent-soft);
+  border: 1px solid #d4dafe;
+  border-radius: 40px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--accent);
+  margin-bottom: 24px;
+}
+.speed-badge svg { flex-shrink: 0; }
+
+/* ======================================
+   RESPONSIVE
+   ====================================== */
+@media (max-width: 600px) {
+  .screen { padding: 30px 18px; }
+  .nav-buttons { padding: 16px 18px; }
+  .prompt-block { font-size: 0.82rem; padding: 16px; }
+  .cert-preview { padding: 28px 20px; }
+  .handoff-features { grid-template-columns: 1fr; }
+  .option-card { padding: 14px 18px; font-size: 0.95rem; }
+  .action-row { flex-direction: column; align-items: center; }
+  .level-start-meta { gap: 16px; }
+  .level-start-card { padding: 28px 20px 24px; }
+}
+
+/* ======================================
+   SCROLL INSIDE SCREENS
+   ====================================== */
+.screen::-webkit-scrollbar { width: 4px; }
+.screen::-webkit-scrollbar-track { background: transparent; }
+.screen::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+/* ======================================
+   PARTICLES BG (landing)
+   ====================================== */
+.particles-bg {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.particles-bg .dot {
+  position: absolute;
+  width: 3px;
+  height: 3px;
+  background: var(--accent);
+  opacity: 0.12;
+  border-radius: 50%;
+  animation: float linear infinite;
+}
+@keyframes float {
+  0% { transform: translateY(100vh) scale(0); opacity: 0; }
+  10% { opacity: 0.12; }
+  90% { opacity: 0.12; }
+  100% { transform: translateY(-10vh) scale(1); opacity: 0; }
+}
+</style>
+</head>
+<body>
+
+<!-- Progress Bar -->
+<div class="progress-bar-container" id="progressBarContainer">
+  <div class="progress-bar-fill" id="progressBarFill"></div>
+</div>
+
+<!-- Level Badge -->
+<div class="level-badge" id="levelBadge">
+  <span id="levelBadgeText">Level 1</span>
+  <span class="xp" id="xpText"></span>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<!-- Confetti Canvas -->
+<canvas id="confetti-canvas"></canvas>
+
+<!-- Screen Container -->
+<div class="screen-container" id="screenContainer">
+
+  <!-- ======================= LANDING ======================= -->
+  <div class="screen active" id="screen-landing">
+    <div class="particles-bg" id="particlesBg"></div>
+    <div class="screen-inner" style="position:relative;z-index:1;">
+      <div class="ps-logo">PromptStack</div>
+      <div class="speed-badge">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+        Takes 3–5 minutes
+      </div>
+      <h1 class="headline">Become AI Qualified.<br>Build Something Real.</h1>
+      <p class="subtext">This takes 3–5 minutes. By the end, you'll be building with AI faster than you thought possible.</p>
+      <button class="btn-primary" onclick="goToScreen('screen-seg-goal')">
+        Start Free Qualification
+        <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- ======================= SEGMENTATION — GOAL ======================= -->
+  <div class="screen" id="screen-seg-goal">
+    <div class="screen-inner">
+      <p class="label">Quick question</p>
+      <h2 class="step-question">What do you want from AI?</h2>
+      <div class="options-grid" id="goalOptions">
+        <button class="option-card" data-value="job" onclick="selectOption(this, 'goal')">
+          <span class="option-icon">&#9881;</span> Improve performance at my job
+        </button>
+        <button class="option-card" data-value="cv" onclick="selectOption(this, 'goal')">
+          <span class="option-icon">&#128196;</span> Strengthen my CV
+        </button>
+        <button class="option-card" data-value="build" onclick="selectOption(this, 'goal')">
+          <span class="option-icon">&#128640;</span> Build something that makes money
+        </button>
+        <button class="option-card" data-value="learning" onclick="selectOption(this, 'goal')">
+          <span class="option-icon">&#128218;</span> Just learning
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================= SEGMENTATION — EXPERIENCE ======================= -->
+  <div class="screen" id="screen-seg-experience">
+    <div class="screen-inner">
+      <p class="label">Almost there</p>
+      <h2 class="step-question">What's your experience level?</h2>
+      <div class="options-grid" id="experienceOptions">
+        <button class="option-card" data-value="beginner" onclick="selectOption(this, 'skillLevel')">
+          <span class="option-icon">&#127793;</span> Complete beginner
+        </button>
+        <button class="option-card" data-value="some" onclick="selectOption(this, 'skillLevel')">
+          <span class="option-icon">&#128161;</span> Some exposure
+        </button>
+        <button class="option-card" data-value="comfortable" onclick="selectOption(this, 'skillLevel')">
+          <span class="option-icon">&#128187;</span> Comfortable with tech
+        </button>
+        <button class="option-card" data-value="technical" onclick="selectOption(this, 'skillLevel')">
+          <span class="option-icon">&#9889;</span> Technical background
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================= SEGMENTATION — PROFILE ======================= -->
+  <div class="screen" id="screen-seg-profile">
+    <div class="screen-inner">
+      <p class="label">One more step</p>
+      <h2 class="step-question">Tell us a bit about yourself</h2>
+      <div class="form-group">
+        <label class="form-label" for="fullName">Full Name</label>
+        <input class="form-input" id="fullName" type="text" placeholder="e.g. Alex Morgan" autocomplete="name">
+      </div>
+      <div class="form-group" id="jobTitleGroup">
+        <label class="form-label" for="jobTitle">Job Title</label>
+        <input class="form-input" id="jobTitle" type="text" placeholder="Start typing…" autocomplete="off">
+        <div class="autocomplete-dropdown" id="jobTitleDropdown"></div>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="careerStage">Career Stage</label>
+        <select class="form-select" id="careerStage">
+          <option value="" disabled selected>Select your stage</option>
+          <option value="Student">Student</option>
+          <option value="Early career">Early career</option>
+          <option value="Mid-level">Mid-level</option>
+          <option value="Senior">Senior</option>
+          <option value="Founder">Founder</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================= EMAIL CAPTURE ======================= -->
+  <div class="screen" id="screen-email">
+    <div class="screen-inner">
+      <p class="label">Unlock Your Qualification</p>
+      <h2 class="step-question">AI Builder Foundations</h2>
+      <p class="subtext" style="margin-bottom:20px;">
+        Cursor is a professional AI-powered code editor. It lets you build real things immediately — no prior experience required. It's the fastest way to remove technical barriers.<br><br>
+        <span style="font-size:0.85rem; color:#8a92a6;">PromptStack is not affiliated with Cursor and has no incentive for recommending it. We use it because it's the best tool to get you building.</span>
+      </p>
+      <div class="form-group" style="margin-bottom:12px;">
+        <label class="form-label" for="emailInput">Email Address</label>
+        <input class="form-input" id="emailInput" type="email" placeholder="you@example.com" autocomplete="email">
+      </div>
+      <p class="micro-copy" style="margin-bottom:0; max-width:400px; text-align:center;">
+        Your qualification certificate will be generated and emailed upon completion.
+      </p>
+    </div>
+  </div>
+
+  <!-- ======================= LEVEL 1 START ======================= -->
+  <div class="screen" id="screen-l1-start">
+    <div class="screen-inner">
+      <div class="level-start-card">
+        <div class="ls-level">Level 1</div>
+        <h2 class="ls-title">AI Builder Foundations</h2>
+        <div class="level-start-meta">
+          <div class="ls-meta-item">
+            <div class="ls-meta-label">Time</div>
+            <div class="ls-meta-value">3–5 min</div>
+          </div>
+          <div class="ls-meta-item">
+            <div class="ls-meta-label">Difficulty</div>
+            <div class="ls-meta-value">Beginner</div>
+          </div>
+          <div class="ls-meta-item">
+            <div class="ls-meta-label">Rating</div>
+            <div class="ls-meta-value"><span class="star-rating">&#9733;&#9733;&#9733;&#9733;&#9733;</span></div>
+          </div>
+        </div>
+        <p class="micro-copy" style="margin-top:0;">Install your AI builder environment and run your first prompt.</p>
+      </div>
+      <button class="btn-primary" onclick="goToScreen('screen-l1-step0')">
+        Start Level
+        <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- ======================= LEVEL 1 STEPS ======================= -->
+  <div class="screen" id="screen-l1-step0">
+    <div class="screen-inner" style="align-items:flex-start;">
+      <div class="course-step-content">
+        <p class="step-number">Level 1 — Step 1 of 5</p>
+        <h2 class="step-title">Download Cursor</h2>
+        <p class="step-description">
+          Go to <strong>cursor.com</strong> and download the installer for your operating system (Windows, Mac, or Linux). It's free to install.
+        </p>
+        <div class="expected-output">
+          <p class="expected-output-label">&#10003; What you should see</p>
+          <p class="expected-output-text">The installer file should begin downloading. Once complete, open it to start the installation.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="screen" id="screen-l1-step1">
+    <div class="screen-inner" style="align-items:flex-start;">
+      <div class="course-step-content">
+        <p class="step-number">Level 1 — Step 2 of 5</p>
+        <h2 class="step-title">Install and Open Cursor</h2>
+        <p class="step-description">
+          Run the installer you just downloaded. Follow the on-screen prompts — accept the defaults. Once installed, open Cursor.
+        </p>
+        <div class="expected-output">
+          <p class="expected-output-label">&#10003; What you should see</p>
+          <p class="expected-output-text">Cursor opens with a welcome screen. You'll see a clean editor interface similar to VS Code.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="screen" id="screen-l1-step2">
+    <div class="screen-inner" style="align-items:flex-start;">
+      <div class="course-step-content">
+        <p class="step-number">Level 1 — Step 3 of 5</p>
+        <h2 class="step-title">Open a New Folder</h2>
+        <p class="step-description">
+          In Cursor, click <strong>File → Open Folder</strong>. Create a new folder on your desktop called <strong>my-first-project</strong> and select it.
+        </p>
+        <div class="expected-output">
+          <p class="expected-output-label">&#10003; What you should see</p>
+          <p class="expected-output-text">The left sidebar should now show your empty project folder. You have your workspace ready.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="screen" id="screen-l1-step3">
+    <div class="screen-inner" style="align-items:flex-start;">
+      <div class="course-step-content">
+        <p class="step-number">Level 1 — Step 4 of 5</p>
+        <h2 class="step-title">Open the AI Chat</h2>
+        <p class="step-description">
+          Press <strong>Cmd+L</strong> (Mac) or <strong>Ctrl+L</strong> (Windows/Linux) to open Cursor's AI chat panel on the right side.
+        </p>
+        <div class="expected-output">
+          <p class="expected-output-label">&#10003; What you should see</p>
+          <p class="expected-output-text">A chat panel appears on the right side of the editor. This is where you'll talk to AI to build things.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="screen" id="screen-l1-step4">
+    <div class="screen-inner" style="align-items:flex-start;">
+      <div class="course-step-content">
+        <p class="step-number">Level 1 — Step 5 of 5</p>
+        <h2 class="step-title">Run Your First Prompt</h2>
+        <p class="step-description">
+          Copy the prompt below and paste it into the Cursor AI chat. Then press <strong>Enter</strong>.
+        </p>
+        <div class="prompt-block" id="l1Prompt">Create a file called hello.html with a simple webpage that says "Hello, I'm an AI Builder" in large centered text with a dark background and modern styling.<button class="copy-btn" onclick="copyPrompt(this, 'l1Prompt')">Copy</button></div>
+        <div class="expected-output">
+          <p class="expected-output-label">&#10003; What you should see</p>
+          <p class="expected-output-text">Cursor creates a new file in your project. When you open it in a browser, you'll see your first AI-built webpage. <strong>Congratulations — you just built something with AI.</strong></p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================= LEVEL 1 COMPLETE ======================= -->
+  <div class="screen" id="screen-l1-complete">
+    <div class="screen-inner">
+      <div class="completion-badge level1">&#127942;</div>
+      <h2 class="completion-title">Level 1 Complete.</h2>
+      <p class="completion-subtitle">You've installed your builder environment and ran your first AI prompt. Most people never get this far.</p>
+      <div class="qualification-card">
+        <p class="qual-label">&#10003; Qualification Achieved</p>
+        <p class="qual-title">AI Builder Foundations</p>
+      </div>
+      <p style="font-size:1.1rem; font-weight:600; color:var(--text); margin-bottom:6px;">Next: Build Your Dream Website in 5 Minutes.</p>
+      <p class="micro-copy" style="margin-bottom:24px;">Turn a blank canvas into a fully styled personal website using only AI prompts.</p>
+      <button class="btn-primary btn-success" onclick="goToScreen('screen-l2-start')">
+        Start Level 2
+        <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- ======================= LEVEL 2 START ======================= -->
+  <div class="screen" id="screen-l2-start">
+    <div class="screen-inner">
+      <div class="level-start-card">
+        <div class="ls-level">Level 2</div>
+        <h2 class="ls-title">Build a Website Using Cursor</h2>
+        <div class="level-start-meta">
+          <div class="ls-meta-item">
+            <div class="ls-meta-label">Time</div>
+            <div class="ls-meta-value">5–8 min</div>
+          </div>
+          <div class="ls-meta-item">
+            <div class="ls-meta-label">Difficulty</div>
+            <div class="ls-meta-value">Intermediate</div>
+          </div>
+          <div class="ls-meta-item">
+            <div class="ls-meta-label">Rating</div>
+            <div class="ls-meta-value"><span class="star-rating">&#9733;&#9733;&#9733;&#9733;&#9733;</span></div>
+          </div>
+        </div>
+        <p class="micro-copy" style="margin-top:0;">Build a complete, professional website using nothing but AI prompts.</p>
+      </div>
+      <button class="btn-primary" onclick="goToScreen('screen-l2-personalize')">
+        Start Level
+        <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- ======================= LEVEL 2 PERSONALIZATION ======================= -->
+  <div class="screen" id="screen-l2-personalize">
+    <div class="screen-inner" style="padding-bottom:100px;">
+      <p class="label">Make it yours</p>
+      <h2 class="step-question">What do you want to build?</h2>
+      <div class="form-group">
+        <label class="form-label">Website or Business Name</label>
+        <input class="form-input" id="bizName" type="text" placeholder="e.g. Morgan Design Studio">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Branding Colours</label>
+        <div class="color-chips" id="colorChips">
+          <div class="color-chip" data-color="#4f6ef7" style="background:#4f6ef7;" onclick="selectColor(this)"></div>
+          <div class="color-chip" data-color="#22b07d" style="background:#22b07d;" onclick="selectColor(this)"></div>
+          <div class="color-chip" data-color="#e8a917" style="background:#e8a917;" onclick="selectColor(this)"></div>
+          <div class="color-chip" data-color="#e74c6f" style="background:#e74c6f;" onclick="selectColor(this)"></div>
+          <div class="color-chip" data-color="#8b5cf6" style="background:#8b5cf6;" onclick="selectColor(this)"></div>
+          <div class="color-chip" data-color="#0ea5e9" style="background:#0ea5e9;" onclick="selectColor(this)"></div>
+          <div class="color-chip" data-color="#1e2233" style="background:#1e2233;" onclick="selectColor(this)"></div>
+          <div class="color-chip" data-color="#f97316" style="background:#f97316;" onclick="selectColor(this)"></div>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Desired Feel</label>
+        <div class="feel-chips" id="feelChips">
+          <button class="feel-chip" onclick="selectFeel(this)">Modern</button>
+          <button class="feel-chip" onclick="selectFeel(this)">Minimal</button>
+          <button class="feel-chip" onclick="selectFeel(this)">Bold</button>
+          <button class="feel-chip" onclick="selectFeel(this)">Corporate</button>
+          <button class="feel-chip" onclick="selectFeel(this)">Playful</button>
+          <button class="feel-chip" onclick="selectFeel(this)">Elegant</button>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Describe Your Business</label>
+        <textarea class="form-input" id="bizDescription" rows="3" placeholder="e.g. A freelance design studio specialising in branding for startups…" style="resize:vertical;min-height:80px;"></textarea>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================= LEVEL 2 AI PROMPT GENERATION ======================= -->
+  <div class="screen" id="screen-l2-generate">
+    <div class="screen-inner">
+      <div id="generateState">
+        <div class="generating-state" id="generatingSpinner">
+          <div class="spinner"></div>
+          <p style="font-weight:600; color:var(--text);">Generating your custom website prompt…</p>
+          <p class="micro-copy">Powered by AI. Tailored to your inputs.</p>
+        </div>
+      </div>
+      <div id="generatedResult" style="display:none; width:100%; max-width:600px;">
+        <p class="label">Your Custom Prompt</p>
+        <h2 class="step-question" style="font-size:1.3rem;">Copy this into Cursor to build your website</h2>
+        <div class="prompt-block" id="generatedPrompt" style="max-height:320px;overflow-y:auto;"><button class="copy-btn" onclick="copyPrompt(this, 'generatedPrompt')">Copy</button></div>
+        <p class="micro-copy" style="text-align:center;">Open Cursor → Press Cmd+L / Ctrl+L → Paste → Enter</p>
+        <div style="text-align:center; margin-top:20px;">
+          <button class="btn-primary btn-success" onclick="goToScreen('screen-l2-step0')">
+            Continue to Next Steps
+            <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================= LEVEL 2 COURSE STEPS ======================= -->
+  <div class="screen" id="screen-l2-step0">
+    <div class="screen-inner" style="align-items:flex-start;">
+      <div class="course-step-content">
+        <p class="step-number">Level 2 — Step 1 of 6</p>
+        <h2 class="step-title">Create Your Project Structure</h2>
+        <p class="step-description">
+          Open the AI chat in Cursor (<strong>Cmd+L / Ctrl+L</strong>) and paste this prompt:
+        </p>
+        <div class="prompt-block" id="l2p1">Create a new file called index.html with a professional, modern single-page website structure. Include a navigation bar, hero section, features section, about section, and footer. Use clean semantic HTML5. Don't add any content yet — just the structure with placeholder text.<button class="copy-btn" onclick="copyPrompt(this, 'l2p1')">Copy</button></div>
+        <div class="expected-output">
+          <p class="expected-output-label">&#10003; What you should see</p>
+          <p class="expected-output-text">An index.html file appears with a clean website skeleton. The foundation of your site is ready.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="screen" id="screen-l2-step1">
+    <div class="screen-inner" style="align-items:flex-start;">
+      <div class="course-step-content">
+        <p class="step-number">Level 2 — Step 2 of 6</p>
+        <h2 class="step-title">Add Professional Styling</h2>
+        <p class="step-description">
+          Now let's make it look professional. Paste this into the AI chat:
+        </p>
+        <div class="prompt-block" id="l2p2">Add embedded CSS to index.html that makes it look like a premium, modern website. Use a dark colour scheme, clean typography, generous spacing, smooth hover effects on buttons, and a gradient hero section. Make the navigation sticky. Make it fully responsive.<button class="copy-btn" onclick="copyPrompt(this, 'l2p2')">Copy</button></div>
+        <div class="expected-output">
+          <p class="expected-output-label">&#10003; What you should see</p>
+          <p class="expected-output-text">Open index.html in your browser. You should see a professionally styled dark-themed website. It already looks impressive.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="screen" id="screen-l2-step2">
+    <div class="screen-inner" style="align-items:flex-start;">
+      <div class="course-step-content">
+        <p class="step-number">Level 2 — Step 3 of 6</p>
+        <h2 class="step-title">Write Your Content</h2>
+        <p class="step-description">
+          Time to personalise. Paste this prompt into Cursor:
+        </p>
+        <div class="prompt-block" id="l2p3">Replace all placeholder text in index.html with real content for a personal portfolio website. The person's name is <span style="color:var(--accent-light);">[YOUR NAME]</span> and they are a <span style="color:var(--accent-light);">[YOUR JOB TITLE]</span>. Write compelling, professional copy for every section. Make the hero headline impactful. Add 3 relevant features/skills with icons using Unicode symbols.<button class="copy-btn" onclick="copyPrompt(this, 'l2p3')">Copy</button></div>
+        <p class="micro-copy">Replace the highlighted parts with your actual name and job title before pasting.</p>
+        <div class="expected-output" style="margin-top:16px;">
+          <p class="expected-output-label">&#10003; What you should see</p>
+          <p class="expected-output-text">Your website now has real, personalised content. It reads like a professionally written portfolio.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="screen" id="screen-l2-step3">
+    <div class="screen-inner" style="align-items:flex-start;">
+      <div class="course-step-content">
+        <p class="step-number">Level 2 — Step 4 of 6</p>
+        <h2 class="step-title">Add Smooth Animations</h2>
+        <p class="step-description">
+          Let's add polish. Paste this prompt:
+        </p>
+        <div class="prompt-block" id="l2p4">Add subtle scroll-based fade-in animations to each section of index.html using vanilla JavaScript. Elements should gently fade in and slide up as the user scrolls down. Keep it smooth and professional — no libraries needed. Also add a smooth scroll behaviour for navigation links.<button class="copy-btn" onclick="copyPrompt(this, 'l2p4')">Copy</button></div>
+        <div class="expected-output">
+          <p class="expected-output-label">&#10003; What you should see</p>
+          <p class="expected-output-text">Refresh the page. As you scroll, sections elegantly animate into view. Your site now has premium-feeling interactions.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="screen" id="screen-l2-step4">
+    <div class="screen-inner" style="align-items:flex-start;">
+      <div class="course-step-content">
+        <p class="step-number">Level 2 — Step 5 of 6</p>
+        <h2 class="step-title">Add a Contact Section</h2>
+        <p class="step-description">
+          Every professional site needs a way to get in touch. Paste:
+        </p>
+        <div class="prompt-block" id="l2p5">Add a professional contact section to index.html before the footer. Include a styled contact form with fields for name, email, and message. The form doesn't need to actually submit — just look professional. Style it consistently with the rest of the dark theme. Add a call-to-action headline above it.<button class="copy-btn" onclick="copyPrompt(this, 'l2p5')">Copy</button></div>
+        <div class="expected-output">
+          <p class="expected-output-label">&#10003; What you should see</p>
+          <p class="expected-output-text">A sleek contact form appears on your page. Your website now looks complete and professional.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="screen" id="screen-l2-step5">
+    <div class="screen-inner" style="align-items:flex-start;">
+      <div class="course-step-content">
+        <p class="step-number">Level 2 — Step 6 of 6</p>
+        <h2 class="step-title">Final Review</h2>
+        <p class="step-description">
+          Open <strong>index.html</strong> in your browser. Scroll through the entire page. You should see:
+        </p>
+        <ul class="feature-list" style="margin-bottom:20px;">
+          <li><span class="check">&#10003;</span> A sticky navigation bar</li>
+          <li><span class="check">&#10003;</span> A compelling hero section with your name</li>
+          <li><span class="check">&#10003;</span> A features/skills section</li>
+          <li><span class="check">&#10003;</span> Smooth scroll animations</li>
+          <li><span class="check">&#10003;</span> A contact form</li>
+          <li><span class="check">&#10003;</span> A professional footer</li>
+        </ul>
+        <p class="step-description" style="margin-bottom:0;">
+          <strong>You just built a complete professional website using AI.</strong><br>No code written manually. Just prompts.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================= LEVEL 2 COMPLETE ======================= -->
+  <div class="screen" id="screen-l2-complete">
+    <div class="screen-inner">
+      <div class="completion-badge level2">&#127775;</div>
+      <h2 class="completion-title">AI Builder Level 2 Qualified.</h2>
+      <p class="completion-subtitle">You don't just use AI. You build with it.</p>
+      <div class="qualification-card">
+        <p class="qual-label">&#10003; Qualification Achieved</p>
+        <p class="qual-title">AI Website Builder</p>
+      </div>
+      <p class="micro-copy" style="margin-bottom:24px;">Your certificate is ready.</p>
+      <button class="btn-primary" onclick="goToScreen('screen-certificate')">
+        View Certificate
+        <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- ======================= CERTIFICATE ======================= -->
+  <div class="screen" id="screen-certificate">
+    <div class="screen-inner">
+      <p class="label" style="margin-bottom:20px;">Your Credential</p>
+      <div class="cert-preview" id="certPreview">
+        <p class="cert-logo">PromptStack</p>
+        <p style="font-size:0.75rem; color:#999; text-transform:uppercase; letter-spacing:0.12em; margin-bottom:16px;">Certificate of Qualification</p>
+        <p class="cert-title">AI Builder — Level 2</p>
+        <p class="cert-name" id="certName">—</p>
+        <p class="cert-details">
+          Has successfully completed the PromptStack AI Builder qualification, demonstrating practical competence in AI-assisted development.
+        </p>
+        <p class="cert-details" style="margin-top:12px;">
+          <span id="certDate">—</span>
+        </p>
+        <p class="cert-id" id="certId">—</p>
+      </div>
+      <div class="action-row">
+        <button class="btn-primary" onclick="downloadCertificate()">
+          <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M12 5v14M5 12l7 7 7-7"/></svg>
+          Download PDF
+        </button>
+        <button class="btn-primary btn-linkedin" onclick="shareLinkedIn()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 01-2.063-2.065 2.064 2.064 0 112.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg>
+          Add to LinkedIn
+        </button>
+      </div>
+      <p class="micro-copy" style="margin-top:16px;">Your certificate has been emailed to you.</p>
+      <button class="btn-secondary" style="margin-top:20px;" onclick="goToScreen('screen-handoff')">
+        Continue
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- ======================= HANDOFF ======================= -->
+  <div class="screen" id="screen-handoff">
+    <div class="screen-inner">
+      <div class="ps-logo">PromptStack</div>
+      <h2 class="headline" style="font-size:clamp(1.4rem,3.5vw,2rem);" id="handoffHeadline"></h2>
+      <p class="subtext" id="handoffSubtext"></p>
+      <div class="handoff-features">
+        <div class="handoff-feature">
+          <div class="hf-icon">&#128218;</div>
+          <div class="hf-text">Stack additional qualifications</div>
+        </div>
+        <div class="handoff-feature">
+          <div class="hf-icon">&#127793;</div>
+          <div class="hf-text">Access advanced tracks</div>
+        </div>
+        <div class="handoff-feature">
+          <div class="hf-icon">&#128176;</div>
+          <div class="hf-text">Learn monetisation paths</div>
+        </div>
+        <div class="handoff-feature">
+          <div class="hf-icon">&#127942;</div>
+          <div class="hf-text">Unlock industry certifications</div>
+        </div>
+      </div>
+      <button class="btn-primary btn-success" onclick="enterPlatform()">
+        Enter PromptStack
+        <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </button>
+    </div>
+  </div>
+
+</div>
+
+<!-- Nav Buttons -->
+<div class="nav-buttons" id="navButtons">
+  <button class="btn-secondary" id="backBtn" onclick="goBack()">
+    <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M19 12H5M11 18l-6-6 6-6"/></svg>
+    Back
+  </button>
+  <button class="btn-primary" id="nextBtn" onclick="goNext()">
+    Next
+    <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+  </button>
+</div>
+
+<script>
+/* ============================================================
+   STATE
+   ============================================================ */
+const state = {
+  goal: '',
+  skillLevel: '',
+  fullName: '',
+  jobTitle: '',
+  careerStage: '',
+  email: '',
+  currentScreen: 'screen-landing',
+  completedCourses: [],
+  l1Progress: 0,
+  l2Progress: 0,
+  xp: 0,
+  brandColor: '#4f6ef7',
+  brandFeel: '',
+  bizName: '',
+  bizDescription: '',
+  generatedPrompt: '',
+  certId: '',
+  certDate: ''
+};
+
+/* ============================================================
+   JOB TITLES
+   ============================================================ */
+const jobTitles = [
+  "Accountant","Account Executive","Account Manager","Actuary","Administrator","Advertising Manager",
+  "Aerospace Engineer","AI Engineer","AI Researcher","Analyst","Animator","Architect","Art Director",
+  "Attorney","Auditor","Baker","Bank Manager","Banker","Barista","Bartender","Biomedical Engineer",
+  "Brand Manager","Brand Strategist","Business Analyst","Business Consultant","Business Development Manager",
+  "Business Owner","Buyer","CAD Designer","Carpenter","CEO","CFO","Chef","Chemical Engineer","Chemist",
+  "Chief Marketing Officer","Chief of Staff","Chief Operating Officer","Chief Technology Officer",
+  "Chiropractor","Civil Engineer","Claims Adjuster","Clinical Researcher","Coach","Community Manager",
+  "Compliance Officer","Computer Scientist","Construction Manager","Consultant","Content Creator",
+  "Content Manager","Content Strategist","Content Writer","Contractor","Controller","Copywriter",
+  "Corporate Trainer","Counsellor","Creative Director","CRM Manager","CTO","Curator","Customer Service Manager",
+  "Customer Success Manager","Cyber Security Analyst","Data Analyst","Data Engineer","Data Scientist",
+  "Database Administrator","Delivery Driver","Dental Hygienist","Dentist","Design Engineer","Designer",
+  "Developer","DevOps Engineer","Digital Marketing Manager","Digital Strategist","Director","Director of Engineering",
+  "Director of Marketing","Director of Operations","Director of Sales","Doctor","Economist","Editor",
+  "Electrical Engineer","Electrician","Email Marketing Specialist","Engineer","Entrepreneur","Environmental Scientist",
+  "Estate Agent","Event Manager","Event Planner","Executive Assistant","Executive Coach",
+  "Fashion Designer","Film Director","Film Producer","Financial Adviser","Financial Analyst",
+  "Financial Controller","Financial Planner","Firefighter","Fitness Coach","Fitness Instructor",
+  "Flight Attendant","Florist","Food Scientist","Founder","Freelance Consultant","Freelance Designer",
+  "Freelance Developer","Freelance Writer","Front-End Developer","Full-Stack Developer","Fundraiser",
+  "Game Designer","Game Developer","General Manager","Geologist","Graphic Designer","Growth Hacker",
+  "Growth Manager","Hairdresser","Head of Design","Head of Engineering","Head of Marketing",
+  "Head of Operations","Head of People","Head of Product","Head of Sales","Healthcare Administrator",
+  "HR Business Partner","HR Coordinator","HR Director","HR Manager","Illustrator","Immigration Lawyer",
+  "Industrial Designer","Industrial Engineer","Information Security Analyst","Insurance Agent",
+  "Interior Designer","Investment Analyst","Investment Banker","IT Consultant","IT Director",
+  "IT Manager","IT Support Specialist","Jeweller","Journalist","Junior Developer","Lab Technician",
+  "Landscape Architect","Lawyer","Lecturer","Legal Assistant","Librarian","Life Coach",
+  "Linguist","Logistics Coordinator","Logistics Manager","Machine Learning Engineer","Maintenance Engineer",
+  "Management Consultant","Managing Director","Manufacturing Engineer","Marine Biologist","Marketing Analyst",
+  "Marketing Assistant","Marketing Coordinator","Marketing Director","Marketing Executive",
+  "Marketing Manager","Marketing Strategist","Massage Therapist","Mathematician","Mechanical Engineer",
+  "Media Buyer","Media Planner","Mediator","Medical Doctor","Medical Researcher",
+  "Mental Health Counsellor","Merchandiser","Midwife","Military Officer","Mobile Developer",
+  "Mortgage Adviser","Motion Designer","Music Producer","Music Teacher","Musician",
+  "Network Engineer","Nurse","Nutritionist","Occupational Therapist","Office Manager",
+  "Operations Analyst","Operations Director","Operations Manager","Optician","Optometrist",
+  "Orthodontist","Osteopath","Paralegal","Paramedic","Pastor","Patent Attorney",
+  "Payroll Manager","Performance Marketing Manager","Personal Assistant","Personal Trainer",
+  "Pharmacist","Photographer","Physical Therapist","Physician","Physiotherapist","Pilot",
+  "Plumber","Podcast Host","Podcast Producer","Police Officer","Policy Analyst","Political Scientist",
+  "PR Manager","Principal","Private Equity Analyst","Producer","Product Designer","Product Manager",
+  "Product Marketing Manager","Product Owner","Production Manager","Professor","Program Manager",
+  "Programmer","Project Coordinator","Project Manager","Property Developer","Property Manager",
+  "Psychiatrist","Psychologist","Public Health Specialist","Public Relations Specialist",
+  "QA Engineer","Quality Assurance Manager","Quality Manager","Quantity Surveyor","Radiographer",
+  "Real Estate Agent","Receptionist","Recruiter","Regional Manager","Registered Nurse",
+  "Research Analyst","Research Assistant","Research Scientist","Restaurant Manager","Retail Manager",
+  "Risk Analyst","Risk Manager","Robotics Engineer","Sales Associate","Sales Consultant",
+  "Sales Director","Sales Engineer","Sales Executive","Sales Manager","Sales Representative",
+  "Scrum Master","Security Analyst","Security Engineer","SEO Manager","SEO Specialist",
+  "Server Administrator","Social Media Manager","Social Worker","Software Architect",
+  "Software Developer","Software Engineer","Solutions Architect","Solutions Engineer",
+  "Sound Engineer","Speech Therapist","Sports Coach","Statistician","Strategy Consultant",
+  "Student","Stylist","Supply Chain Manager","Surgeon","Surveyor","Sustainability Consultant",
+  "Systems Administrator","Systems Analyst","Systems Engineer","Tax Adviser","Tax Consultant",
+  "Teacher","Technical Architect","Technical Director","Technical Lead","Technical Writer",
+  "Technician","Technology Consultant","Therapist","Tour Guide","Trader","Training Manager",
+  "Translator","Travel Agent","Treasurer","Truck Driver","Tutor","TV Producer",
+  "UI Designer","UI/UX Designer","Underwriter","University Lecturer","UX Designer",
+  "UX Researcher","UX Writer","Venture Capitalist","Vet","Veterinarian","Veterinary Nurse",
+  "Vice President","Video Editor","Video Producer","Videographer","Virtual Assistant",
+  "Visual Designer","VP of Engineering","VP of Marketing","VP of Product","VP of Sales",
+  "Warehouse Manager","Web Designer","Web Developer","Wedding Planner","Welder",
+  "Wellness Coach","Writer","Yoga Instructor","Youth Worker","Zoologist"
+];
+
+/* ============================================================
+   AUTOCOMPLETE
+   ============================================================ */
+let acIndex = -1;
+function initAutocomplete() {
+  const input = document.getElementById('jobTitle');
+  const dropdown = document.getElementById('jobTitleDropdown');
+
+  input.addEventListener('input', () => {
+    const val = input.value.trim().toLowerCase();
+    acIndex = -1;
+    if (val.length < 1) { dropdown.classList.remove('open'); dropdown.innerHTML = ''; return; }
+    const matches = jobTitles.filter(t => t.toLowerCase().includes(val)).slice(0, 12);
+    if (matches.length === 0) { dropdown.classList.remove('open'); dropdown.innerHTML = ''; return; }
+    dropdown.innerHTML = matches.map((m, i) =>
+      '<button class="ac-item" data-idx="' + i + '" onmousedown="pickJobTitle(\'' + m.replace(/'/g, "\\'") + '\')">' + m + '</button>'
+    ).join('');
+    dropdown.classList.add('open');
+  });
+
+  input.addEventListener('keydown', (e) => {
+    const items = dropdown.querySelectorAll('.ac-item');
+    if (!items.length) return;
+    if (e.key === 'ArrowDown') { e.preventDefault(); acIndex = Math.min(acIndex + 1, items.length - 1); highlightAc(items); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); acIndex = Math.max(acIndex - 1, 0); highlightAc(items); }
+    else if (e.key === 'Enter' && acIndex >= 0) { e.preventDefault(); items[acIndex].dispatchEvent(new Event('mousedown')); }
+  });
+
+  input.addEventListener('blur', () => { setTimeout(() => { dropdown.classList.remove('open'); }, 200); });
+}
+
+function highlightAc(items) {
+  items.forEach((it, i) => it.classList.toggle('ac-active', i === acIndex));
+  if (acIndex >= 0) items[acIndex].scrollIntoView({ block: 'nearest' });
+}
+
+function pickJobTitle(val) {
+  document.getElementById('jobTitle').value = val;
+  document.getElementById('jobTitleDropdown').classList.remove('open');
+  acIndex = -1;
+}
+
+/* ============================================================
+   FLOW DEFINITION
+   ============================================================ */
+const screenFlow = [
+  'screen-landing',
+  'screen-seg-goal',
+  'screen-seg-experience',
+  'screen-seg-profile',
+  'screen-email',
+  'screen-l1-start',
+  'screen-l1-step0',
+  'screen-l1-step1',
+  'screen-l1-step2',
+  'screen-l1-step3',
+  'screen-l1-step4',
+  'screen-l1-complete',
+  'screen-l2-start',
+  'screen-l2-personalize',
+  'screen-l2-generate',
+  'screen-l2-step0',
+  'screen-l2-step1',
+  'screen-l2-step2',
+  'screen-l2-step3',
+  'screen-l2-step4',
+  'screen-l2-step5',
+  'screen-l2-complete',
+  'screen-certificate',
+  'screen-handoff'
+];
+
+const noNavScreens = [
+  'screen-landing','screen-l1-start','screen-l1-complete',
+  'screen-l2-start','screen-l2-complete','screen-l2-generate',
+  'screen-certificate','screen-handoff'
+];
+const noBackScreens = ['screen-landing','screen-seg-goal'];
+
+const reinforcements = [
+  "Great progress!",
+  "You're doing brilliantly.",
+  "Momentum building.",
+  "One step closer.",
+  "Keep going — you've got this.",
+  "That was easy, right?",
+  "Builder mode: activated.",
+  "You're ahead of 90% of people.",
+  "Skills unlocked.",
+  "This is real progress."
+];
+
+/* ============================================================
+   NAVIGATION
+   ============================================================ */
+function goToScreen(targetId) {
+  const currentEl = document.getElementById(state.currentScreen);
+  const targetEl = document.getElementById(targetId);
+  if (!targetEl || targetId === state.currentScreen) return;
+
+  const currentIdx = screenFlow.indexOf(state.currentScreen);
+  const targetIdx = screenFlow.indexOf(targetId);
+  const goingForward = targetIdx > currentIdx;
+
+  currentEl.classList.remove('active');
+  currentEl.style.transition = 'opacity 0.4s ease, transform 0.4s ease';
+  currentEl.style.opacity = '0';
+  currentEl.style.transform = goingForward ? 'translateX(-60px)' : 'translateX(60px)';
+
+  targetEl.style.opacity = '0';
+  targetEl.style.transform = goingForward ? 'translateX(60px)' : 'translateX(-60px)';
+  targetEl.classList.add('active');
+
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      targetEl.style.transition = 'opacity 0.5s ease, transform 0.5s ease';
+      targetEl.style.opacity = '1';
+      targetEl.style.transform = 'translateX(0)';
+    });
+  });
+
+  state.currentScreen = targetId;
+  updateUI();
+
+  if (goingForward && (targetId.includes('l1-step') || targetId.includes('l2-step'))) {
+    state.xp += 10;
+    showToast(reinforcements[Math.floor(Math.random() * reinforcements.length)] + '  +10 XP');
+  }
+
+  if (targetId === 'screen-l1-complete') {
+    state.completedCourses.push('level1');
+    state.xp += 50;
+    setTimeout(() => fireConfetti(), 400);
+    showToast('Level 1 Qualified!  +50 XP');
+  }
+  if (targetId === 'screen-l2-complete') {
+    state.completedCourses.push('level2');
+    state.xp += 100;
+    setTimeout(() => fireConfetti(), 400);
+    showToast('Level 2 Qualified!  +100 XP');
+  }
+  if (targetId === 'screen-certificate') {
+    populateCertificate();
+  }
+  if (targetId === 'screen-handoff') {
+    populateHandoff();
+  }
+  if (targetId === 'screen-l2-generate') {
+    generateCustomPrompt();
+  }
+}
+
+function goNext() {
+  const idx = screenFlow.indexOf(state.currentScreen);
+  if (idx < 0 || idx >= screenFlow.length - 1) return;
+  if (!validateScreen(state.currentScreen)) return;
+  goToScreen(screenFlow[idx + 1]);
+}
+
+function goBack() {
+  const idx = screenFlow.indexOf(state.currentScreen);
+  if (idx <= 0) return;
+  const prev = screenFlow[idx - 1];
+  const skipScreens = ['screen-l1-complete','screen-l2-start','screen-l2-complete','screen-l2-generate','screen-l1-start'];
+  if (skipScreens.includes(prev)) {
+    const pp = screenFlow[screenFlow.indexOf(prev) - 1];
+    if (pp) { goToScreen(pp); return; }
+  }
+  goToScreen(prev);
+}
+
+function validateScreen(screenId) {
+  if (screenId === 'screen-seg-goal' && !state.goal) {
+    showToast('Please select an option'); return false;
+  }
+  if (screenId === 'screen-seg-experience' && !state.skillLevel) {
+    showToast('Please select your experience level'); return false;
+  }
+  if (screenId === 'screen-seg-profile') {
+    state.fullName = document.getElementById('fullName').value.trim();
+    state.jobTitle = document.getElementById('jobTitle').value.trim();
+    state.careerStage = document.getElementById('careerStage').value;
+    if (!state.fullName) { showToast('Please enter your name'); return false; }
+    if (!state.jobTitle) { showToast('Please enter your job title'); return false; }
+    if (!state.careerStage) { showToast('Please select your career stage'); return false; }
+    return true;
+  }
+  if (screenId === 'screen-email') {
+    state.email = document.getElementById('emailInput').value.trim();
+    if (!state.email || !state.email.includes('@') || !state.email.includes('.')) {
+      showToast('Please enter a valid email'); return false;
+    }
+    return true;
+  }
+  if (screenId === 'screen-l2-personalize') {
+    state.bizName = document.getElementById('bizName').value.trim();
+    state.bizDescription = document.getElementById('bizDescription').value.trim();
+    if (!state.bizName) { showToast('Please enter a website or business name'); return false; }
+    if (!state.bizDescription) { showToast('Please describe your business briefly'); return false; }
+    return true;
+  }
+  return true;
+}
+
+/* ============================================================
+   UI UPDATE
+   ============================================================ */
+function updateUI() {
+  const screenId = state.currentScreen;
+  const idx = screenFlow.indexOf(screenId);
+  const total = screenFlow.length - 1;
+
+  const pbContainer = document.getElementById('progressBarContainer');
+  const pbFill = document.getElementById('progressBarFill');
+  pbContainer.classList.toggle('visible', screenId !== 'screen-landing');
+  pbFill.style.width = ((idx / total) * 100) + '%';
+
+  const navEl = document.getElementById('navButtons');
+  navEl.classList.toggle('visible', !noNavScreens.includes(screenId));
+
+  document.getElementById('backBtn').style.visibility = noBackScreens.includes(screenId) ? 'hidden' : 'visible';
+
+  const badge = document.getElementById('levelBadge');
+  const badgeText = document.getElementById('levelBadgeText');
+  const xpEl = document.getElementById('xpText');
+  const isL1 = screenId.startsWith('screen-l1-step');
+  const isL2 = screenId.startsWith('screen-l2-step');
+
+  if (isL1 || isL2) {
+    badge.classList.add('visible');
+    badgeText.textContent = isL1 ? 'Level 1 — Install Cursor' : 'Level 2 — Build a Website';
+    xpEl.textContent = state.xp + ' XP';
+  } else {
+    badge.classList.remove('visible');
+  }
+}
+
+/* ============================================================
+   OPTION SELECTION
+   ============================================================ */
+function selectOption(el, stateKey) {
+  el.parentElement.querySelectorAll('.option-card').forEach(c => c.classList.remove('selected'));
+  el.classList.add('selected');
+  state[stateKey] = el.dataset.value;
+  setTimeout(() => goNext(), 350);
+}
+
+/* ============================================================
+   COLOR / FEEL SELECTION
+   ============================================================ */
+function selectColor(el) {
+  document.querySelectorAll('.color-chip').forEach(c => c.classList.remove('selected'));
+  el.classList.add('selected');
+  state.brandColor = el.dataset.color;
+}
+
+function selectFeel(el) {
+  document.querySelectorAll('.feel-chip').forEach(c => c.classList.remove('selected'));
+  el.classList.add('selected');
+  state.brandFeel = el.textContent;
+}
+
+/* ============================================================
+   COPY PROMPT
+   ============================================================ */
+function copyPrompt(btn, blockId) {
+  const block = document.getElementById(blockId);
+  let text = block.innerText.replace(/Copy$/, '').replace(/Copied!$/, '').trim();
+  navigator.clipboard.writeText(text).then(() => {
+    btn.textContent = 'Copied!';
+    btn.classList.add('copied');
+    setTimeout(() => { btn.textContent = 'Copy'; btn.classList.remove('copied'); }, 2000);
+  });
+}
+
+/* ============================================================
+   PERSONALIZED PROMPT GENERATION (OpenAI)
+   ============================================================ */
+async function generateCustomPrompt() {
+  document.getElementById('generatingSpinner').style.display = 'flex';
+  document.getElementById('generatedResult').style.display = 'none';
+
+  const userPrompt = `Create a complete single-page website in one HTML file for "${state.bizName}".
+
+Business description: ${state.bizDescription}
+Owner name: ${state.fullName}
+Brand colour: ${state.brandColor}
+Desired feel: ${state.brandFeel || 'Modern'}
+
+Requirements:
+- Single HTML file with embedded CSS and JavaScript
+- Professional, ${state.brandFeel || 'modern'} design
+- Use ${state.brandColor} as the primary brand colour
+- Include: navigation bar, hero section with compelling headline, features/services section (3-4 items), about section, contact form, footer
+- Smooth scroll navigation
+- Fully responsive
+- Subtle hover animations
+- Clean, semantic HTML5
+- Write real, compelling copy based on the business description
+- Make it production-ready quality
+
+Output the complete HTML file code only, no explanations.`;
+
+  // Try OpenAI API if key exists in localStorage
+  const apiKey = localStorage.getItem('openai_api_key');
+
+  if (apiKey) {
+    try {
+      const res = await fetch('https://api.openai.com/v1/chat/completions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + apiKey },
+        body: JSON.stringify({
+          model: 'gpt-4o-mini',
+          messages: [
+            { role: 'system', content: 'You are a professional web developer. Output only complete, ready-to-use HTML code. No markdown fences. No explanations.' },
+            { role: 'user', content: userPrompt }
+          ],
+          max_tokens: 4000,
+          temperature: 0.7
+        })
+      });
+      const data = await res.json();
+      if (data.choices && data.choices[0]) {
+        state.generatedPrompt = data.choices[0].message.content.trim();
+        showGeneratedPrompt(state.generatedPrompt);
+        return;
+      }
+    } catch (e) { /* Fall through to local generation */ }
+  }
+
+  // Fallback: generate a high-quality prompt locally
+  const fallbackPrompt = `Create a complete single-page website in one HTML file for "${state.bizName}".
+
+Here are the details:
+- Business: ${state.bizDescription}
+- Owner: ${state.fullName}
+- Primary brand colour: ${state.brandColor}
+- Style: ${state.brandFeel || 'Modern'}, professional, clean
+
+Include the following in a single HTML file with embedded CSS and JavaScript:
+
+1. A sticky navigation bar with the business name and smooth-scroll links
+2. A hero section with a compelling headline, subtitle, and call-to-action button
+3. A features/services section with 3–4 items, each with an icon (use Unicode), title, and short description
+4. An about section with a brief paragraph about the business
+5. A contact form (name, email, message) styled consistently — it doesn't need to submit
+6. A professional footer with copyright
+
+Design requirements:
+- Use "${state.brandColor}" as the primary accent colour
+- ${state.brandFeel || 'Modern'} aesthetic with clean typography
+- Generous whitespace and padding
+- Smooth hover transitions on buttons and links
+- Scroll-based fade-in animations using vanilla JS
+- Fully responsive (mobile-friendly)
+- Dark or light theme — whichever suits the "${state.brandFeel || 'Modern'}" feel best
+
+Write real, engaging copy based on the business description. Make it feel premium and complete.
+
+Output the entire HTML file. No explanations.`;
+
+  state.generatedPrompt = fallbackPrompt;
+  // Simulate brief generation delay
+  setTimeout(() => showGeneratedPrompt(fallbackPrompt), 1500);
+}
+
+function showGeneratedPrompt(prompt) {
+  document.getElementById('generatingSpinner').style.display = 'none';
+  document.getElementById('generatedResult').style.display = 'block';
+  const block = document.getElementById('generatedPrompt');
+  // Insert text before the copy button
+  const copyBtn = block.querySelector('.copy-btn');
+  block.textContent = prompt;
+  block.appendChild(copyBtn);
+}
+
+/* ============================================================
+   TOAST
+   ============================================================ */
+let toastTimeout;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  clearTimeout(toastTimeout);
+  t.textContent = msg;
+  t.classList.add('visible');
+  toastTimeout = setTimeout(() => t.classList.remove('visible'), 2500);
+}
+
+/* ============================================================
+   CONFETTI
+   ============================================================ */
+function fireConfetti() {
+  const canvas = document.getElementById('confetti-canvas');
+  const ctx = canvas.getContext('2d');
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+  const particles = [];
+  const colors = ['#4f6ef7','#7b93fa','#e8a917','#22b07d','#e74c6f','#0ea5e9','#8b5cf6'];
+  for (let i = 0; i < 120; i++) {
+    particles.push({
+      x: canvas.width / 2 + (Math.random() - 0.5) * 200,
+      y: canvas.height / 2,
+      vx: (Math.random() - 0.5) * 16,
+      vy: -Math.random() * 18 - 4,
+      w: Math.random() * 8 + 4,
+      h: Math.random() * 6 + 2,
+      color: colors[Math.floor(Math.random() * colors.length)],
+      rotation: Math.random() * 360,
+      rotSpeed: (Math.random() - 0.5) * 12,
+      gravity: 0.4 + Math.random() * 0.2,
+      opacity: 1
+    });
+  }
+  let frame = 0;
+  function animate() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    let alive = false;
+    particles.forEach(p => {
+      p.x += p.vx; p.y += p.vy; p.vy += p.gravity; p.vx *= 0.99;
+      p.rotation += p.rotSpeed;
+      if (frame > 40) p.opacity -= 0.015;
+      if (p.opacity <= 0) return;
+      alive = true;
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, p.opacity);
+      ctx.translate(p.x, p.y);
+      ctx.rotate((p.rotation * Math.PI) / 180);
+      ctx.fillStyle = p.color;
+      ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+      ctx.restore();
+    });
+    frame++;
+    if (alive) requestAnimationFrame(animate);
+    else ctx.clearRect(0, 0, canvas.width, canvas.height);
+  }
+  animate();
+}
+
+/* ============================================================
+   CERTIFICATE
+   ============================================================ */
+function populateCertificate() {
+  document.getElementById('certName').textContent = state.fullName;
+  const now = new Date();
+  document.getElementById('certDate').textContent = now.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+  const certId = 'PS-' + now.getFullYear() + '-' + Math.random().toString(36).substring(2, 8).toUpperCase();
+  document.getElementById('certId').textContent = 'Certificate ID: ' + certId;
+  state.certId = certId;
+  state.certDate = document.getElementById('certDate').textContent;
+}
+
+function downloadCertificate() {
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+  const w = doc.internal.pageSize.getWidth();
+  const h = doc.internal.pageSize.getHeight();
+
+  doc.setFillColor(250, 250, 252);
+  doc.rect(0, 0, w, h, 'F');
+  doc.setDrawColor(79, 110, 247);
+  doc.setLineWidth(1);
+  doc.rect(12, 12, w - 24, h - 24);
+  doc.setDrawColor(220, 220, 230);
+  doc.setLineWidth(0.3);
+  doc.rect(16, 16, w - 32, h - 32);
+  doc.setFillColor(79, 110, 247);
+  doc.rect(12, 12, w - 24, 3, 'F');
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(14);
+  doc.setTextColor(79, 110, 247);
+  doc.text('PROMPTSTACK', w / 2, 36, { align: 'center' });
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(10);
+  doc.setTextColor(150, 150, 160);
+  doc.text('CERTIFICATE OF QUALIFICATION', w / 2, 46, { align: 'center' });
+
+  doc.setDrawColor(79, 110, 247);
+  doc.setLineWidth(0.5);
+  doc.line(w / 2 - 40, 52, w / 2 + 40, 52);
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(22);
+  doc.setTextColor(30, 30, 50);
+  doc.text('AI Builder — Level 2', w / 2, 66, { align: 'center' });
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(11);
+  doc.setTextColor(120, 120, 140);
+  doc.text('Awarded to', w / 2, 80, { align: 'center' });
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(28);
+  doc.setTextColor(79, 110, 247);
+  doc.text(state.fullName, w / 2, 95, { align: 'center' });
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(10);
+  doc.setTextColor(100, 100, 120);
+  doc.text('Has successfully completed the PromptStack AI Builder qualification,\ndemonstrating practical competence in AI-assisted development.', w / 2, 112, { align: 'center' });
+
+  doc.setFontSize(10);
+  doc.setTextColor(130, 130, 150);
+  doc.text(state.certDate, w / 2, 132, { align: 'center' });
+
+  doc.setDrawColor(220, 220, 230);
+  doc.setLineWidth(0.3);
+  doc.line(w / 2 - 50, 140, w / 2 + 50, 140);
+
+  doc.setFont('courier', 'normal');
+  doc.setFontSize(8);
+  doc.setTextColor(170, 170, 180);
+  doc.text('Certificate ID: ' + state.certId, w / 2, 150, { align: 'center' });
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(7);
+  doc.setTextColor(180, 180, 190);
+  doc.text('promptstack.com', w / 2, h - 20, { align: 'center' });
+
+  doc.save('PromptStack-AI-Builder-Certificate.pdf');
+}
+
+function shareLinkedIn() {
+  const text = encodeURIComponent("I just earned my AI Builder Level 2 qualification from PromptStack. Built a full website using AI — zero manual coding.\n\n#PromptStack #AIBuilder #Certification");
+  window.open('https://www.linkedin.com/sharing/share-offsite/?url=' + encodeURIComponent('https://promptstack.com') + '&summary=' + text, '_blank');
+}
+
+/* ============================================================
+   HANDOFF PERSONALIZATION
+   ============================================================ */
+function populateHandoff() {
+  const h = document.getElementById('handoffHeadline');
+  const s = document.getElementById('handoffSubtext');
+
+  const messages = {
+    job: {
+      headline: 'Head to PromptStack to stack advanced productivity qualifications and become indispensable in your role.',
+      sub: 'Your AI skills are already ahead of most. Keep building on that advantage.'
+    },
+    cv: {
+      headline: 'Continue building accredited AI qualifications to stand out to employers.',
+      sub: 'Every qualification you add strengthens your professional profile.'
+    },
+    build: {
+      headline: 'Unlock advanced builder tracks and learn how to monetise your AI skills.',
+      sub: 'You\'ve proven you can build. Now learn to turn that into revenue.'
+    },
+    learning: {
+      headline: 'Explore structured AI learning paths and continue levelling up.',
+      sub: 'You\'ve taken the first steps. There\'s so much more to discover.'
+    }
+  };
+
+  const m = messages[state.goal] || messages.learning;
+  h.textContent = m.headline;
+  s.textContent = m.sub;
+}
+
+function enterPlatform() {
+  const url = 'https://promptstack.com' + (state.email ? '?email=' + encodeURIComponent(state.email) : '');
+  window.location.href = url;
+}
+
+/* ============================================================
+   OPENAI API KEY MANAGEMENT
+   ============================================================ */
+function checkApiKey() {
+  if (!localStorage.getItem('openai_api_key')) {
+    const key = prompt('Optional: Enter your OpenAI API key for a custom AI-generated prompt.\n\nLeave blank to use a pre-built prompt template instead.');
+    if (key && key.trim().startsWith('sk-')) {
+      localStorage.setItem('openai_api_key', key.trim());
+    }
+  }
+}
+
+/* ============================================================
+   PARTICLES
+   ============================================================ */
+function initParticles() {
+  const container = document.getElementById('particlesBg');
+  for (let i = 0; i < 25; i++) {
+    const dot = document.createElement('div');
+    dot.className = 'dot';
+    dot.style.left = Math.random() * 100 + '%';
+    dot.style.animationDuration = (8 + Math.random() * 15) + 's';
+    dot.style.animationDelay = (-Math.random() * 20) + 's';
+    dot.style.width = dot.style.height = (2 + Math.random() * 3) + 'px';
+    container.appendChild(dot);
+  }
+}
+
+/* ============================================================
+   KEYBOARD
+   ============================================================ */
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && !e.target.matches('textarea')) {
+    const navVisible = document.getElementById('navButtons').classList.contains('visible');
+    if (navVisible) goNext();
+  }
+});
+
+/* ============================================================
+   INIT
+   ============================================================ */
+initParticles();
+initAutocomplete();
+updateUI();
+
+// Set first color chip as default selected
+document.querySelector('.color-chip')?.classList.add('selected');
+</script>
+</body>
+</html>
